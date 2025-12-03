@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pomodoro TODO App</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🍅 Pomodoro TODO</h1>
+            <p class="subtitle">集中して作業を完了させよう</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Pomodoro Timer Section -->
+            <section class="timer-section">
+                <div class="timer-display">
+                    <div class="timer-mode">
+                        <button class="mode-btn active" data-mode="work">作業</button>
+                        <button class="mode-btn" data-mode="break">休憩</button>
+                    </div>
+                    <div class="time-display" id="timeDisplay">25:00</div>
+                    <div class="timer-controls">
+                        <button id="startBtn" class="btn btn-primary">開始</button>
+                        <button id="pauseBtn" class="btn btn-secondary" disabled>一時停止</button>
+                        <button id="resetBtn" class="btn btn-secondary">リセット</button>
+                    </div>
+                    <div class="current-task" id="currentTask">
+                        <p class="label">現在のタスク:</p>
+                        <p class="task-name" id="currentTaskName">選択されていません</p>
+                    </div>
+                </div>
+                <div class="stats">
+                    <div class="stat-item">
+                        <span class="stat-label">完了ポモドーロ</span>
+                        <span class="stat-value" id="completedPomodoros">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">完了タスク</span>
+                        <span class="stat-value" id="completedTasks">0</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TODO List Section -->
+            <section class="todo-section">
+                <div class="todo-header">
+                    <h2>タスクリスト</h2>
+                </div>
+                <div class="todo-input">
+                    <input
+                        type="text"
+                        id="taskInput"
+                        placeholder="新しいタスクを入力..."
+                        maxlength="100"
+                    >
+                    <button id="addTaskBtn" class="btn btn-add">追加</button>
+                </div>
+                <div class="filter-tabs">
+                    <button class="filter-btn active" data-filter="all">すべて</button>
+                    <button class="filter-btn" data-filter="active">未完了</button>
+                    <button class="filter-btn" data-filter="completed">完了</button>
+                </div>
+                <ul class="todo-list" id="todoList"></ul>
+                <div class="todo-footer">
+                    <span id="taskCount">0 個のタスク</span>
+                    <button id="clearCompletedBtn" class="btn-text">完了済みを削除</button>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
