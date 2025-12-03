@@ -1,5 +1,6 @@
 // ================== State Management ==================
 let state = {
+    userName: '',
     todos: [],
     currentFilter: 'all',
     currentTaskId: null,
@@ -20,8 +21,13 @@ let state = {
 // ================== Local Storage ==================
 function saveToLocalStorage() {
     localStorage.setItem('pomodoroAppState', JSON.stringify({
+        userName: state.userName,
         todos: state.todos,
-        stats: state.stats
+        stats: state.stats,
+        timer: {
+            workDuration: state.timer.workDuration,
+            breakDuration: state.timer.breakDuration
+        }
     }));
 }
 
@@ -29,9 +35,23 @@ function loadFromLocalStorage() {
     const saved = localStorage.getItem('pomodoroAppState');
     if (saved) {
         const data = JSON.parse(saved);
+        state.userName = data.userName || '';
         state.todos = data.todos || [];
         state.stats = data.stats || { completedPomodoros: 0, completedTasks: 0 };
+
+        // Load custom timer durations
+        if (data.timer) {
+            state.timer.workDuration = data.timer.workDuration || 25 * 60;
+            state.timer.breakDuration = data.timer.breakDuration || 5 * 60;
+        }
+
+        // Set initial time based on current mode
+        state.timer.timeRemaining = state.timer.mode === 'work'
+            ? state.timer.workDuration
+            : state.timer.breakDuration;
+
         updateStatsDisplay();
+        updateUserGreeting();
     }
 }
 
@@ -304,6 +324,96 @@ function updateStatsDisplay() {
     document.getElementById('completedTasks').textContent = state.stats.completedTasks;
 }
 
+// ================== User & Settings Functions ==================
+function updateUserGreeting() {
+    const greetingEl = document.getElementById('userGreeting');
+    if (state.userName) {
+        greetingEl.textContent = `${state.userName}さんのポモドーロ - 集中して作業を完了させよう`;
+    } else {
+        greetingEl.textContent = '集中して作業を完了させよう';
+    }
+}
+
+function openSettings() {
+    const modal = document.getElementById('settingsModal');
+    const userNameInput = document.getElementById('userName');
+    const workMinutes = document.getElementById('workMinutes');
+    const workSeconds = document.getElementById('workSeconds');
+    const breakMinutes = document.getElementById('breakMinutes');
+    const breakSeconds = document.getElementById('breakSeconds');
+
+    // Load current values
+    userNameInput.value = state.userName;
+    workMinutes.value = Math.floor(state.timer.workDuration / 60);
+    workSeconds.value = state.timer.workDuration % 60;
+    breakMinutes.value = Math.floor(state.timer.breakDuration / 60);
+    breakSeconds.value = state.timer.breakDuration % 60;
+
+    modal.classList.add('show');
+}
+
+function closeSettings() {
+    const modal = document.getElementById('settingsModal');
+    modal.classList.remove('show');
+}
+
+function saveSettings() {
+    const userNameInput = document.getElementById('userName');
+    const workMinutes = parseInt(document.getElementById('workMinutes').value) || 0;
+    const workSeconds = parseInt(document.getElementById('workSeconds').value) || 0;
+    const breakMinutes = parseInt(document.getElementById('breakMinutes').value) || 0;
+    const breakSeconds = parseInt(document.getElementById('breakSeconds').value) || 0;
+
+    // Validate time inputs
+    const workTotalSeconds = (workMinutes * 60) + workSeconds;
+    const breakTotalSeconds = (breakMinutes * 60) + breakSeconds;
+
+    if (workTotalSeconds <= 0) {
+        alert('作業時間は0より大きい値を設定してください');
+        return;
+    }
+
+    if (breakTotalSeconds < 0) {
+        alert('休憩時間は0以上の値を設定してください');
+        return;
+    }
+
+    // Save user name
+    state.userName = userNameInput.value.trim();
+
+    // Save timer durations
+    const oldWorkDuration = state.timer.workDuration;
+    const oldBreakDuration = state.timer.breakDuration;
+
+    state.timer.workDuration = workTotalSeconds;
+    state.timer.breakDuration = breakTotalSeconds;
+
+    // Update current timer if not running
+    if (!state.timer.isRunning) {
+        if (state.timer.mode === 'work' && state.timer.timeRemaining === oldWorkDuration) {
+            state.timer.timeRemaining = state.timer.workDuration;
+            updateTimerDisplay();
+        } else if (state.timer.mode === 'break' && state.timer.timeRemaining === oldBreakDuration) {
+            state.timer.timeRemaining = state.timer.breakDuration;
+            updateTimerDisplay();
+        }
+    }
+
+    updateUserGreeting();
+    saveToLocalStorage();
+    closeSettings();
+}
+
+function promptUserName() {
+    if (!state.userName) {
+        // Show settings modal on first load
+        setTimeout(() => {
+            openSettings();
+            alert('初回起動です！お名前とタイマー設定を行ってください。');
+        }, 500);
+    }
+}
+
 // ================== Event Listeners ==================
 document.addEventListener('DOMContentLoaded', () => {
     // Request notification permission
@@ -317,6 +427,10 @@ document.addEventListener('DOMContentLoaded', () => {
     updateTaskCount();
     updateCurrentTaskDisplay();
     updateTimerDisplay();
+    updateUserGreeting();
+
+    // Prompt for user name on first load
+    promptUserName();
 
     // TODO input handlers
     const taskInput = document.getElementById('taskInput');
@@ -360,4 +474,17 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('startBtn').addEventListener('click', startTimer);
     document.getElementById('pauseBtn').addEventListener('click', pauseTimer);
     document.getElementById('resetBtn').addEventListener('click', resetTimer);
+
+    // Settings modal handlers
+    document.getElementById('settingsBtn').addEventListener('click', openSettings);
+    document.getElementById('closeModalBtn').addEventListener('click', closeSettings);
+    document.getElementById('cancelSettingsBtn').addEventListener('click', closeSettings);
+    document.getElementById('saveSettingsBtn').addEventListener('click', saveSettings);
+
+    // Close modal when clicking outside
+    document.getElementById('settingsModal').addEventListener('click', (e) => {
+        if (e.target.id === 'settingsModal') {
+            closeSettings();
+        }
+    });
 });
